@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Searchable directory of public libraries in the Philippines.">
+  <title>Philippine Public Libraries Directory</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand-mark" aria-hidden="true">NLP</div>
+    <div><p class="eyebrow">National Library of the Philippines</p><h1>Philippine Public Libraries Directory</h1></div>
+  </div>
+</header>
+<nav class="top-nav"><a href="#directory">Directory</a><a href="#statistics">Statistics</a><a href="#about">About</a></nav>
+<main>
+  <section class="intro">
+    <p class="eyebrow">NATIONAL DIRECTORY</p>
+    <h2>Find a public library in the Philippines</h2>
+    <p>Search and browse public libraries by region, province, city or municipality.</p>
+  </section>
+  <section id="statistics" class="stats" aria-label="Directory statistics">
+    <article><span id="totalLibraries">—</span><small>Libraries listed</small></article>
+    <article><span id="regionsCount">—</span><small>Regions represented</small></article>
+    <article><span id="provincesCount">—</span><small>Provinces represented</small></article>
+  </section>
+  <section id="directory" class="panel">
+    <div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2>Library directory</h2></div><button id="downloadCsv" class="button secondary">Download CSV</button></div>
+    <div class="filters">
+      <label class="search-label">Search libraries<input id="searchInput" type="search" placeholder="Library, city, municipality or province"></label>
+      <label>Region<select id="regionFilter"><option value="">All regions</option></select></label>
+      <label>Province<select id="provinceFilter"><option value="">All provinces</option></select></label>
+      <label>Library type<select id="typeFilter"><option value="">All types</option></select></label>
+    </div>
+    <p id="resultCount" class="result-count" aria-live="polite">Loading directory…</p>
+    <div id="libraryGrid" class="library-grid"></div>
+    <p id="emptyState" class="empty" hidden>No matching libraries found. Try changing your search or filters.</p>
+  </section>
+  <section id="about" class="about"><h2>About this directory</h2><p>This directory is intended as a public information resource. Information should be validated by the responsible office before publication. Please contact the National Library of the Philippines for corrections or updates.</p><p class="updated">Directory data last updated: <strong id="lastUpdated">To be confirmed</strong></p></section>
+</main>
+<footer><span>Philippine Public Libraries Directory</span><span>For public information purposes</span></footer>
+<dialog id="profileDialog"><button class="dialog-close" id="closeDialog" aria-label="Close">×</button><div id="profileContent"></div></dialog>
+<script src="app.js"></script>
+</body>
+</html>
