@@ -1,31 +1,150 @@
-const DATA_URL = "data/libraries.json"; // Replace with a published Google Sheets CSV URL when ready.
-let libraries = [];
+
+const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ5wpHtZ5CKMIzshvM2GdygD5mGP0q41dfzwBWGFN1cjIosxqVbGPHgWkdZMSwep8YND_rMba2WH2-j/pub?gid=1246163137&single=true&output=csv";
+
+let emails = [];
+
 const $ = id => document.getElementById(id);
-const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function loadDirectory(){
-  try{
+
+// Read CSV data, including quoted values.
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let value = "";
+  let insideQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+
+    if (char === '"' && insideQuotes && text[i + 1] === '"') {
+      value += '"';
+      i++;
+    } else if (char === '"') {
+      insideQuotes = !insideQuotes;
+    } else if (char === "," && !insideQuotes) {
+      row.push(value.trim());
+      value = "";
+    } else if ((char === "\n" || char === "\r") && !insideQuotes) {
+      row.push(value.trim());
+      if (row.some(cell => cell !== "")) rows.push(row);
+      row = [];
+      value = "";
+      if (char === "\r" && text[i + 1] === "\n") i++;
+    } else {
+      value += char;
+    }
+  }
+
+  row.push(value.trim());
+  if (row.some(cell => cell !== "")) rows.push(row);
+
+  return rows;
+}
+
+async function loadDirectory() {
+  try {
     const response = await fetch(DATA_URL);
-    if(!response.ok) throw new Error("Could not load directory data");
-    const payload = await response.json();
-    libraries = payload.libraries || [];
-    $("lastUpdated").textContent = payload.lastUpdated || "To be confirmed";
-    populateFilters(); updateStats(); render();
-  }catch(error){
-    $("resultCount").textContent = "Directory data could not be loaded.";
+
+    if (!response.ok) {
+      throw new Error("Could not load Google Sheets data.");
+    }
+
+    const csvText = await response.text();
+    const rows = parseCSV(csvText);
+
+    // Skip the first row because it contains the column heading.
+    emails = rows
+      .slice(1)
+      .map(row => row[0])
+      .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+
+    $("lastUpdated").textContent = "Google Sheets data";
+
+    $("totalLibraries").textContent = emails.length.toLocaleString();
+
+    // Hide statistics and filters not used in the email-only directory.
+    $("regionsCount").parentElement.hidden = true;
+    $("provincesCount").parentElement.hidden = true;
+
+    $("regionFilter").parentElement.hidden = true;
+    $("provinceFilter").parentElement.hidden = true;
+    $("typeFilter").parentElement.hidden = true;
+
+    $("searchInput").placeholder = "Search official library email address";
+
+    renderDirectory();
+
+  } catch (error) {
+    $("resultCount").textContent = "Unable to load email directory.";
     $("emptyState").hidden = false;
-    $("emptyState").textContent = "Please check that data/libraries.json exists and is valid.";
+    $("emptyState").textContent =
+      "Please check the published Google Sheets CSV link and internet connection.";
+
     console.error(error);
   }
 }
-function unique(field){return [...new Set(libraries.map(x=>x[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));}
-function fillSelect(id, values, label){const el=$(id); values.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;el.appendChild(o);});}
-function populateFilters(){fillSelect("regionFilter",unique("region"));fillSelect("provinceFilter",unique("province"));fillSelect("typeFilter",unique("libraryType"));}
-function updateStats(){$("totalLibraries").textContent=libraries.length.toLocaleString();$("regionsCount").textContent=unique("region").length;$("provincesCount").textContent=unique("province").length;}
-function filtered(){const q=$("searchInput").value.toLowerCase().trim(),r=$("regionFilter").value,p=$("provinceFilter").value,t=$("typeFilter").value;return libraries.filter(x=>(!q||[x.libraryName,x.region,x.province,x.cityMunicipality,x.address].join(" ").toLowerCase().includes(q))&&(!r||x.region===r)&&(!p||x.province===p)&&(!t||x.libraryType===t));}
-function render(){const list=filtered();$("resultCount").textContent=`Showing ${list.length.toLocaleString()} of ${libraries.length.toLocaleString()} libraries`; $("emptyState").hidden=list.length!==0;$("libraryGrid").innerHTML=list.map((x,i)=>`<article class="library-card"><span class="tag">${esc(x.libraryType||"Public Library")}</span><h3>${esc(x.libraryName)}</h3><p>${esc(x.cityMunicipality||"")}${x.province?", "+esc(x.province):""}</p><p>${esc(x.region||"")}</p><button data-index="${libraries.indexOf(x)}">View profile</button></article>`).join("");}
-function showProfile(x){$("profileContent").innerHTML=`<p class="eyebrow">LIBRARY PROFILE</p><h2>${esc(x.libraryName)}</h2><p><strong>Type:</strong> ${esc(x.libraryType)}</p><p><strong>Region:</strong> ${esc(x.region)}</p><p><strong>Province:</strong> ${esc(x.province)}</p><p><strong>City/Municipality:</strong> ${esc(x.cityMunicipality)}</p><p><strong>Address:</strong> ${esc(x.address)}</p><p><strong>Contact:</strong> ${esc(x.contactNumber)}</p><p><strong>Email:</strong> ${esc(x.email)}</p><p><strong>Affiliation status:</strong> ${esc(x.affiliationStatus)}</p>${x.mapUrl?`<p><a href="${esc(x.mapUrl)}" target="_blank" rel="noopener">View map location</a></p>`:""}`;$("profileDialog").showModal();}
-function downloadCsv(){const rows=[["Library ID","Library Name","Library Type","Region","Province","City/Municipality","Address","Contact Number","Email","Affiliation Status"],...filtered().map(x=>[x.libraryId,x.libraryName,x.libraryType,x.region,x.province,x.cityMunicipality,x.address,x.contactNumber,x.email,x.affiliationStatus])];const csv=rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="philippine-public-libraries-directory.csv";a.click();URL.revokeObjectURL(a.href);}
-["searchInput","regionFilter","provinceFilter","typeFilter"].forEach(id=>$(id).addEventListener("input",render));
-$("libraryGrid").addEventListener("click",e=>{const b=e.target.closest("button[data-index]");if(b)showProfile(libraries[Number(b.dataset.index)]);});
-$("downloadCsv").addEventListener("click",downloadCsv);$("closeDialog").addEventListener("click",()=>$("profileDialog").close());
+
+function filteredEmails() {
+  const query = $("searchInput").value.toLowerCase().trim();
+
+  return emails.filter(email =>
+    email.toLowerCase().includes(query)
+  );
+}
+
+function renderDirectory() {
+  const results = filteredEmails();
+
+  $("resultCount").textContent =
+    `Showing ${results.length.toLocaleString()} of ${emails.length.toLocaleString()} email addresses`;
+
+  $("emptyState").hidden = results.length !== 0;
+
+  $("libraryGrid").innerHTML = results.map(email => `
+    <article class="library-card">
+      <span class="tag">OFFICIAL LIBRARY EMAIL</span>
+      <h3>${escapeHTML(email)}</h3>
+      <p><a href="mailto:${escapeHTML(email)}">Send an email</a></p>
+    </article>
+  `).join("");
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+function downloadCSV() {
+  const results = filteredEmails();
+
+  const csv = [
+    ["OFFICIAL EMAIL ADDRESS OF THE LIBRARY"],
+    ...results.map(email => [email])
+  ]
+    .map(row => row.map(value =>
+      `"${String(value).replace(/"/g, '""')}"`
+    ).join(","))
+    .join("\r\n");
+
+  const blob = new Blob(["\ufeff" + csv], {
+    type: "text/csv;charset=utf-8;"
+  });
+
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+
+  link.href = url;
+  link.download = "philippine-public-library-emails.csv";
+  link.click();
+
+  URL.revokeObjectURL(url);
+}
+
+$("searchInput").addEventListener("input", renderDirectory);
+$("downloadCsv").addEventListener("click", downloadCSV);
+
 loadDirectory();
