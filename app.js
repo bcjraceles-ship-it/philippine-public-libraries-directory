@@ -1,707 +1,657 @@
 
-/* =====================================================
-   PHILIPPINE PUBLIC LIBRARIES DIRECTORY
-   National Library of the Philippines
-   Public Email Directory
-   Data Source: Google Sheets - PUBLIC_EMAILS
-===================================================== */
+const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ5wpHtZ5CKMIzshvM2GdygD5mGP0q41dfzwBWGFN1cjIosxqVbGPHgWkdZMSwep8YND_rMba2WH2-j/pub?gid=1374016226&single=true&output=csv";
 
-const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ5wpHtZ5CKMIzshvM2GdygD5mGP0q41dfzwBWGFN1cjIosxqVbGPHgWkdZMSwep8YND_rMba2WH2-j/pub?gid=1246163137&single=true&output=csv";
+let libraries = [];
+let filteredLibraries = [];
 
-let emails = [];
-
-const escapeHTML = value =>
-  String(value ?? "").replace(/[&<>"']/g, char => ({
+function escapeHTML(value = "") {
+  return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
-
-/* =====================================================
-   WEBSITE DESIGN
-===================================================== */
-
-function createWebsite() {
-  document.title = "Philippine Public Libraries Directory | NLP";
-
-  const style = document.createElement("style");
-
-  style.textContent = `
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      background: #f3f6fa;
-      color: #173657;
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 14px;
-    }
-
-    button, input {
-      font: inherit;
-    }
-
-    .nlp-header {
-      background: #15385c;
-      color: white;
-      padding: 18px 24px;
-    }
-
-    .header-inner {
-      max-width: 1120px;
-      margin: auto;
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-
-    .nlp-seal {
-      width: 46px;
-      height: 46px;
-      border: 1px solid #d6ad54;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      color: #f1cc76;
-      font-weight: bold;
-      font-size: 13px;
-      flex-shrink: 0;
-    }
-
-    .agency-name {
-      color: #eac46e;
-      font-size: 11px;
-      letter-spacing: 1px;
-      margin-bottom: 5px;
-    }
-
-    .site-name {
-      font-size: 20px;
-      font-weight: 700;
-      margin: 0;
-    }
-
-    .nlp-nav {
-      background: white;
-      border-bottom: 1px solid #dce4ed;
-    }
-
-    .nav-inner {
-      max-width: 1120px;
-      margin: auto;
-      padding: 13px 24px;
-      display: flex;
-      gap: 28px;
-    }
-
-    .nav-inner a {
-      color: #244667;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .nav-inner a:hover {
-      color: #b48632;
-    }
-
-    .container {
-      width: min(100% - 40px, 1000px);
-      margin: 42px auto 60px;
-    }
-
-    .eyebrow {
-      color: #b48632;
-      font-weight: bold;
-      font-size: 11px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      margin-bottom: 10px;
-    }
-
-    .page-title {
-      font-size: clamp(25px, 4vw, 34px);
-      color: #15385c;
-      margin: 0 0 12px;
-      line-height: 1.25;
-    }
-
-    .intro {
-      color: #63778d;
-      line-height: 1.7;
-      max-width: 700px;
-      margin-bottom: 28px;
-    }
-
-    .stats {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-      margin-bottom: 22px;
-    }
-
-    .stat-card {
-      background: white;
-      border: 1px solid #d9e2ec;
-      border-radius: 9px;
-      padding: 20px;
-    }
-
-    .stat-number {
-      color: #15385c;
-      font-size: 29px;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-
-    .stat-label {
-      color: #71849a;
-      font-size: 12px;
-    }
-
-    .panel {
-      background: white;
-      border: 1px solid #d9e2ec;
-      border-radius: 10px;
-      padding: 25px;
-      margin-bottom: 22px;
-    }
-
-    .panel-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin-bottom: 22px;
-    }
-
-    .panel-heading h2 {
-      color: #15385c;
-      font-size: 21px;
-      margin: 0;
-    }
-
-    .search-label {
-      display: block;
-      color: #38536e;
-      font-size: 12px;
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-
-    .search-input {
-      width: 100%;
-      border: 1px solid #cbd7e4;
-      border-radius: 6px;
-      padding: 13px 14px;
-      outline: none;
-      color: #173657;
-      background: white;
-    }
-
-    .search-input:focus {
-      border-color: #315f8b;
-      box-shadow: 0 0 0 3px #315f8b18;
-    }
-
-    .results-line {
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      color: #71849a;
-      font-size: 12px;
-      margin: 17px 0;
-    }
-
-    .email-list {
-      display: grid;
-      gap: 11px;
-    }
-
-    .email-card {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 15px;
-      flex-wrap: wrap;
-      padding: 16px;
-      border: 1px solid #e0e7ef;
-      border-radius: 7px;
-      background: #fbfcfe;
-    }
-
-    .email-address {
-      color: #244f77;
-      font-weight: 600;
-      overflow-wrap: anywhere;
-      text-decoration: none;
-    }
-
-    .email-address:hover {
-      text-decoration: underline;
-    }
-
-    .email-tag {
-      display: block;
-      color: #a47a2d;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 1px;
-      margin-bottom: 6px;
-    }
-
-    .email-actions {
-      display: flex;
-      gap: 8px;
-    }
-
-    .btn {
-      display: inline-block;
-      padding: 10px 15px;
-      border-radius: 6px;
-      border: 1px solid #15385c;
-      background: #15385c;
-      color: white;
-      text-decoration: none;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn:hover {
-      background: #234d75;
-    }
-
-    .btn-outline {
-      background: white;
-      color: #15385c;
-    }
-
-    .btn-outline:hover {
-      background: #eef3f8;
-    }
-
-    .empty-state {
-      padding: 35px 15px;
-      text-align: center;
-      color: #71849a;
-      line-height: 1.7;
-    }
-
-    .about-text {
-      color: #65798e;
-      line-height: 1.8;
-      font-size: 13px;
-    }
-
-    .notice {
-      border-left: 3px solid #c39a4b;
-      background: #faf8f2;
-      color: #665634;
-      padding: 13px 15px;
-      margin-top: 18px;
-      line-height: 1.7;
-      font-size: 12px;
-    }
-
-    .site-footer {
-      background: #15385c;
-      color: white;
-      padding: 22px 24px;
-    }
-
-    .footer-inner {
-      max-width: 1120px;
-      margin: auto;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      font-size: 11px;
-    }
-
-    .footer-inner span:last-child {
-      color: #d9c18f;
-    }
-
-    @media (max-width: 600px) {
-      .nlp-header {
-        padding: 15px;
-      }
-
-      .site-name {
-        font-size: 16px;
-      }
-
-      .container {
-        margin-top: 28px;
-      }
-
-      .stats {
-        grid-template-columns: 1fr;
-      }
-
-      .panel {
-        padding: 18px;
-      }
-
-      .email-card {
-        align-items: flex-start;
-      }
-
-      .email-actions {
-        width: 100%;
-      }
-
-      .email-actions .btn {
-        flex: 1;
-        text-align: center;
-      }
-    }
-  `;
-
-  document.head.appendChild(style);
-
-  document.body.innerHTML = `
-    <header class="nlp-header">
-      <div class="header-inner">
-        <div class="nlp-seal">NLP</div>
-        <div>
-          <div class="agency-name">NATIONAL LIBRARY OF THE PHILIPPINES</div>
-          <h1 class="site-name">Philippine Public Libraries Directory</h1>
-        </div>
-      </div>
-    </header>
-
-    <nav class="nlp-nav">
-      <div class="nav-inner">
-        <a href="#directory">Directory</a>
-        <a href="#statistics">Statistics</a>
-        <a href="#about">About</a>
-      </div>
-    </nav>
-
-    <main class="container">
-      <div class="eyebrow">National Directory</div>
-
-      <h2 class="page-title">
-        Find a public library in the Philippines
-      </h2>
-
-      <p class="intro">
-        Search the official email addresses of public libraries
-        affiliated with the National Library of the Philippines.
-        Use this directory to connect with public libraries nationwide.
-      </p>
-
-      <section class="stats" id="statistics">
-        <div class="stat-card">
-          <div class="stat-number" id="totalEmails">—</div>
-          <div class="stat-label">Official email addresses listed</div>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-number">Nationwide</div>
-          <div class="stat-label">Directory coverage</div>
-        </div>
-      </section>
-
-      <section class="panel" id="directory">
-        <div class="panel-heading">
-          <div>
-            <div class="eyebrow">Explore</div>
-            <h2>Public Library Email Directory</h2>
-          </div>
-
-          <button class="btn" id="downloadBtn">
-            Download CSV
-          </button>
-        </div>
-
-        <label class="search-label" for="searchInput">
-          Search email address
-        </label>
-
-        <input
-          type="search"
-          id="searchInput"
-          class="search-input"
-          placeholder="Enter an email address or keyword..."
-        >
-
-        <div class="results-line">
-          <span id="resultCount">Loading directory...</span>
-          <span id="lastUpdated">Source: Google Sheets</span>
-        </div>
-
-        <div class="email-list" id="emailList">
-          <div class="empty-state">Loading official email addresses...</div>
-        </div>
-      </section>
-
-      <section class="panel" id="about">
-        <div class="eyebrow">About</div>
-        <h2>About this directory</h2>
-
-        <p class="about-text">
-          The Philippine Public Libraries Directory is an online
-          information resource intended to help users connect with
-          public libraries in the Philippines through their official
-          institutional email addresses.
-        </p>
-
-        <div class="notice">
-          Please note that directory information is subject to
-          verification and updating by the responsible office.
-          For corrections or updates, please coordinate with the
-          National Library of the Philippines.
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <span>Philippine Public Libraries Directory</span>
-        <span>National Library of the Philippines</span>
-      </div>
-    </footer>
-  `;
 }
-
-/* =====================================================
-   CSV READER
-===================================================== */
 
 function parseCSV(text) {
   const rows = [];
   let row = [];
-  let value = "";
+  let cell = "";
   let quoted = false;
 
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
+    const next = text[i + 1];
 
-    if (char === '"' && quoted && text[i + 1] === '"') {
-      value += '"';
+    if (char === '"' && quoted && next === '"') {
+      cell += '"';
       i++;
     } else if (char === '"') {
       quoted = !quoted;
     } else if (char === "," && !quoted) {
-      row.push(value.trim());
-      value = "";
+      row.push(cell.trim());
+      cell = "";
     } else if ((char === "\n" || char === "\r") && !quoted) {
-      row.push(value.trim());
-
-      if (row.some(cell => cell !== "")) {
-        rows.push(row);
-      }
-
+      if (char === "\r" && next === "\n") i++;
+      row.push(cell.trim());
+      if (row.some(value => value !== "")) rows.push(row);
       row = [];
-      value = "";
-
-      if (char === "\r" && text[i + 1] === "\n") {
-        i++;
-      }
+      cell = "";
     } else {
-      value += char;
+      cell += char;
     }
   }
 
-  row.push(value.trim());
-
-  if (row.some(cell => cell !== "")) {
-    rows.push(row);
-  }
+  row.push(cell.trim());
+  if (row.some(value => value !== "")) rows.push(row);
 
   return rows;
 }
 
-/* =====================================================
-   LOAD GOOGLE SHEETS DATA
-===================================================== */
+function normalizeHeader(value) {
+  return String(value || "")
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .toUpperCase();
+}
 
-async function loadDirectory() {
-  const list = document.getElementById("emailList");
-  const count = document.getElementById("resultCount");
+function loadLibraries(rows) {
+  const headers = rows[0].map(normalizeHeader);
+  const index = name => headers.indexOf(name);
 
-  try {
-    const response = await fetch(DATA_URL, {
-      cache: "no-store"
-    });
+  const fields = {
+    region: index("REGION"),
+    name: index("NAME OF LIBRARY"),
+    address: index("COMPLETE OFFICIAL ADDRESS"),
+    province: index("PROVINCE"),
+    email: index("EMAIL ADDRESS"),
+    contact: index("CONTACT PERSON"),
+    position: index("POSITION")
+  };
 
-    if (!response.ok) {
-      throw new Error("Google Sheets data could not be accessed.");
+  if (fields.name === -1 || fields.region === -1) {
+    throw new Error("Required columns were not found. Please check the PUBLIC_DIRECTORY headers.");
+  }
+
+  return rows.slice(1)
+    .map(row => ({
+      region: row[fields.region] || "",
+      name: row[fields.name] || "",
+      address: row[fields.address] || "",
+      province: row[fields.province] || "",
+      email: row[fields.email] || "",
+      contact: row[fields.contact] || "",
+      position: row[fields.position] || ""
+    }))
+    .filter(library => library.name.trim() !== "");
+}
+
+function uniqueCount(field) {
+  return new Set(
+    libraries.map(item => item[field].trim()).filter(Boolean)
+  ).size;
+}
+
+function createWebsite() {
+  document.title = "Philippine Public Libraries Directory";
+
+  const styles = `
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #243247;
+      background: #f4f6f9;
     }
 
-    const csvText = await response.text();
-    const rows = parseCSV(csvText);
+    .topbar {
+      background: #102d50;
+      color: white;
+      padding: 13px 6%;
+      font-size: 13px;
+      letter-spacing: .3px;
+    }
 
-    emails = rows
-      .slice(1)
-      .map(row => row[0]?.trim())
-      .filter(email =>
-        email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      );
+    .hero {
+      background: linear-gradient(120deg, #102d50, #174c78);
+      color: white;
+      padding: 45px 6% 70px;
+    }
 
-    document.getElementById("totalEmails").textContent =
-      emails.length.toLocaleString();
+    .hero-inner, .main {
+      max-width: 1180px;
+      margin: auto;
+    }
 
-    document.getElementById("lastUpdated").textContent =
-      "Live published Google Sheets source";
+    .brand {
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: #d7e5f3;
+      margin-bottom: 18px;
+    }
 
-    count.textContent =
-      `Showing ${emails.length.toLocaleString()} email addresses`;
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 43px);
+      line-height: 1.15;
+      margin: 0 0 13px;
+    }
 
-    renderDirectory();
+    .hero p {
+      max-width: 720px;
+      color: #e1eaf3;
+      line-height: 1.7;
+      margin: 0;
+      font-size: 16px;
+    }
 
-  } catch (error) {
-    console.error(error);
+    .main {
+      padding: 0 22px 55px;
+      margin-top: -34px;
+    }
 
-    count.textContent = "Unable to load directory.";
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-bottom: 42px;
+    }
 
-    list.innerHTML = `
-      <div class="empty-state">
-        <strong>Directory data is currently unavailable.</strong>
-        <br>
-        Please check the published Google Sheets CSV link
-        and ensure that the PUBLIC_EMAILS worksheet is published.
+    .stat-card {
+      background: white;
+      border: 1px solid #e1e7ee;
+      border-top: 4px solid #c6a35a;
+      border-radius: 7px;
+      padding: 24px;
+      box-shadow: 0 5px 18px rgba(16,45,80,.07);
+    }
+
+    .stat-number {
+      color: #123b63;
+      font-size: 34px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .stat-label {
+      color: #667589;
+      font-size: 13px;
+      font-weight: bold;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+    }
+
+    .section-heading {
+      margin-bottom: 22px;
+    }
+
+    .section-heading h2 {
+      color: #153b60;
+      font-size: 27px;
+      margin: 0 0 9px;
+    }
+
+    .section-heading p {
+      color: #68788b;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .search-panel {
+      background: white;
+      padding: 23px;
+      border: 1px solid #e1e7ee;
+      border-radius: 8px;
+      margin-bottom: 22px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 16px 17px;
+      border: 1px solid #cbd5df;
+      border-radius: 5px;
+      font-size: 15px;
+      outline: none;
+      color: #243247;
+    }
+
+    .search-input:focus, .filter:focus {
+      border-color: #1c5d91;
+      box-shadow: 0 0 0 3px rgba(28,93,145,.10);
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 13px;
+      margin-top: 13px;
+    }
+
+    .filter {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #cbd5df;
+      border-radius: 5px;
+      background: white;
+      font-size: 14px;
+      color: #35465a;
+    }
+
+    .results-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .result-count {
+      font-size: 14px;
+      color: #64748b;
+    }
+
+    .download-btn {
+      border: 0;
+      border-radius: 5px;
+      background: #153f66;
+      color: white;
+      padding: 12px 17px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .download-btn:hover {
+      background: #205985;
+    }
+
+    .library-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px;
+    }
+
+    .library-card {
+      background: white;
+      border: 1px solid #e1e7ee;
+      border-radius: 7px;
+      padding: 22px;
+      box-shadow: 0 3px 12px rgba(16,45,80,.04);
+    }
+
+    .library-card h3 {
+      font-size: 18px;
+      line-height: 1.4;
+      color: #153b60;
+      margin: 0 0 12px;
+    }
+
+    .location-tag {
+      display: inline-block;
+      background: #edf3f8;
+      color: #285477;
+      padding: 5px 9px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: bold;
+      margin: 0 5px 12px 0;
+    }
+
+    .info-row {
+      padding: 10px 0;
+      border-top: 1px solid #edf0f3;
+      font-size: 13px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    .info-label {
+      display: block;
+      color: #7a8797;
+      font-size: 11px;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      margin-bottom: 3px;
+    }
+
+    .info-value {
+      color: #34465a;
+    }
+
+    .email-link {
+      color: #145c91;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .email-link:hover {
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      background: white;
+      padding: 38px 20px;
+      border: 1px solid #e1e7ee;
+      border-radius: 7px;
+      text-align: center;
+      color: #6b7b8d;
+      grid-column: 1 / -1;
+    }
+
+    .footer {
+      background: #102d50;
+      color: #dce6ef;
+      text-align: center;
+      padding: 27px 20px;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+
+    .footer strong { color: white; }
+
+    @media(max-width: 700px) {
+      .stats { grid-template-columns: 1fr; gap: 11px; }
+      .stat-card { padding: 18px; }
+      .stat-number { font-size: 29px; }
+      .library-grid { grid-template-columns: 1fr; }
+      .filters { grid-template-columns: 1fr; }
+      .hero { padding: 35px 22px 60px; }
+      .main { padding-left: 15px; padding-right: 15px; }
+    }
+  `;
+
+  document.getElementById("directory-styles")?.remove();
+  const styleElement = document.createElement("style");
+  styleElement.id = "directory-styles";
+  styleElement.textContent = styles;
+  document.head.appendChild(styleElement);
+
+  document.body.innerHTML = `
+    <div class="topbar">
+      PHILIPPINE PUBLIC LIBRARIES DIRECTORY
+    </div>
+
+    <header class="hero">
+      <div class="hero-inner">
+        <div class="brand">NATIONAL PUBLIC LIBRARY DIRECTORY</div>
+        <h1>Philippine Public Libraries Directory</h1>
+        <p>
+          Connecting communities to public libraries across the Philippines.
+          Find library locations and official contact information through
+          this national directory.
+        </p>
       </div>
-    `;
+    </header>
+
+    <main class="main">
+      <section class="stats">
+        <div class="stat-card">
+          <div class="stat-number" id="library-total">—</div>
+          <div class="stat-label">Libraries Listed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="region-total">—</div>
+          <div class="stat-label">Regions Represented</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number" id="province-total">—</div>
+          <div class="stat-label">Provinces Represented</div>
+        </div>
+      </section>
+
+      <section>
+        <div class="section-heading">
+          <h2>Find a Public Library in the Philippines</h2>
+          <p>
+            Search and browse public libraries by library name, region,
+            province, city or municipality.
+          </p>
+        </div>
+
+        <div class="search-panel">
+          <input
+            class="search-input"
+            id="search-input"
+            type="search"
+            placeholder="Search library name, city, municipality, address, or contact person..."
+            aria-label="Search public libraries"
+          />
+
+          <div class="filters">
+            <select class="filter" id="region-filter">
+              <option value="">All Regions</option>
+            </select>
+            <select class="filter" id="province-filter">
+              <option value="">All Provinces</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="results-toolbar">
+          <div class="result-count" id="result-count">Loading directory...</div>
+          <button class="download-btn" id="download-btn">
+            Download Directory (CSV)
+          </button>
+        </div>
+
+        <div class="library-grid" id="library-results">
+          <div class="empty-state">Loading public library information...</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <strong>Philippine Public Libraries Directory</strong><br>
+      A public information directory of libraries in the Philippines.<br>
+      Data is subject to updates and verification by the concerned institutions.
+    </footer>
+  `;
+
+  document.getElementById("search-input")
+    .addEventListener("input", renderResults);
+
+  document.getElementById("region-filter")
+    .addEventListener("change", () => {
+      updateProvinceOptions();
+      renderResults();
+    });
+
+  document.getElementById("province-filter")
+    .addEventListener("change", renderResults);
+
+  document.getElementById("download-btn")
+    .addEventListener("click", downloadDirectory);
+
+  updateStatistics();
+  populateRegionOptions();
+  updateProvinceOptions();
+  renderResults();
+}
+
+function updateStatistics() {
+  document.getElementById("library-total").textContent =
+    libraries.length.toLocaleString();
+
+  document.getElementById("region-total").textContent =
+    uniqueCount("region").toLocaleString();
+
+  document.getElementById("province-total").textContent =
+    uniqueCount("province").toLocaleString();
+}
+
+function populateRegionOptions() {
+  const select = document.getElementById("region-filter");
+  const regions = [...new Set(
+    libraries.map(item => item.region.trim()).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b));
+
+  select.innerHTML = '<option value="">All Regions</option>' +
+    regions.map(region =>
+      `<option value="${escapeHTML(region)}">${escapeHTML(region)}</option>`
+    ).join("");
+}
+
+function updateProvinceOptions() {
+  const region = document.getElementById("region-filter").value;
+  const select = document.getElementById("province-filter");
+  const previousValue = select.value;
+
+  const provinces = [...new Set(
+    libraries
+      .filter(item => !region || item.region === region)
+      .map(item => item.province.trim())
+      .filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b));
+
+  select.innerHTML = '<option value="">All Provinces</option>' +
+    provinces.map(province =>
+      `<option value="${escapeHTML(province)}">${escapeHTML(province)}</option>`
+    ).join("");
+
+  if (provinces.includes(previousValue)) {
+    select.value = previousValue;
   }
 }
 
-/* =====================================================
-   SEARCH AND DISPLAY
-===================================================== */
+function renderResults() {
+  const search = document.getElementById("search-input")
+    .value.trim().toLowerCase();
 
-function getFilteredEmails() {
-  const query = document
-    .getElementById("searchInput")
-    .value.toLowerCase()
-    .trim();
+  const region = document.getElementById("region-filter").value;
+  const province = document.getElementById("province-filter").value;
 
-  return emails.filter(email =>
-    email.toLowerCase().includes(query)
-  );
-}
+  filteredLibraries = libraries.filter(item => {
+    const searchableText = Object.values(item).join(" ").toLowerCase();
 
-function renderDirectory() {
-  const results = getFilteredEmails();
+    return searchableText.includes(search) &&
+      (!region || item.region === region) &&
+      (!province || item.province === province);
+  });
 
-  document.getElementById("resultCount").textContent =
-    `Showing ${results.length.toLocaleString()} of ${emails.length.toLocaleString()} email addresses`;
+  document.getElementById("result-count").textContent =
+    `${filteredLibraries.length.toLocaleString()} library/libraries found`;
 
-  const list = document.getElementById("emailList");
+  const container = document.getElementById("library-results");
 
-  if (results.length === 0) {
-    list.innerHTML = `
+  if (filteredLibraries.length === 0) {
+    container.innerHTML = `
       <div class="empty-state">
-        No matching email addresses found.
-        <br>
-        Please try another search.
+        <strong>No public libraries found.</strong><br>
+        Try another library name, location, or search term.
       </div>
     `;
     return;
   }
 
-  list.innerHTML = results.map(email => `
-    <article class="email-card">
+  container.innerHTML = filteredLibraries.map(item => `
+    <article class="library-card">
+      <h3>${escapeHTML(item.name)}</h3>
+
       <div>
-        <span class="email-tag">OFFICIAL LIBRARY EMAIL</span>
-        <a
-          class="email-address"
-          href="mailto:${escapeHTML(email)}"
-        >${escapeHTML(email)}</a>
+        ${item.region ? `<span class="location-tag">${escapeHTML(item.region)}</span>` : ""}
+        ${item.province ? `<span class="location-tag">${escapeHTML(item.province)}</span>` : ""}
       </div>
 
-      <div class="email-actions">
-        <a
-          class="btn"
-          href="mailto:${escapeHTML(email)}"
-        >Send Email</a>
+      <div class="info-row">
+        <span class="info-label">Complete Official Address</span>
+        <span class="info-value">${escapeHTML(item.address || "Not available")}</span>
+      </div>
 
-        <button
-          class="btn btn-outline copy-btn"
-          data-email="${escapeHTML(email)}"
-        >Copy</button>
+      <div class="info-row">
+        <span class="info-label">Contact Person</span>
+        <span class="info-value">${escapeHTML(item.contact || "Not available")}</span>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Position</span>
+        <span class="info-value">${escapeHTML(item.position || "Not available")}</span>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Official Email Address</span>
+        ${
+          item.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(item.email)
+            ? `<a class="email-link" href="mailto:${escapeHTML(item.email)}">${escapeHTML(item.email)}</a>`
+            : `<span class="info-value">${escapeHTML(item.email || "Not available")}</span>`
+        }
       </div>
     </article>
   `).join("");
 }
 
-/* =====================================================
-   DOWNLOAD DIRECTORY AS CSV
-===================================================== */
-
-function downloadCSV() {
-  const results = getFilteredEmails();
-
-  const rows = [
-    ["OFFICIAL EMAIL ADDRESS OF THE LIBRARY"],
-    ...results.map(email => [email])
+function downloadDirectory() {
+  const headers = [
+    "REGION",
+    "NAME OF LIBRARY",
+    "COMPLETE OFFICIAL ADDRESS",
+    "PROVINCE",
+    "EMAIL ADDRESS",
+    "CONTACT PERSON",
+    "POSITION"
   ];
 
-  const csv = rows
+  const rows = filteredLibraries.map(item => [
+    item.region,
+    item.name,
+    item.address,
+    item.province,
+    item.email,
+    item.contact,
+    item.position
+  ]);
+
+  const csv = [headers, ...rows]
     .map(row => row.map(value =>
-      `"${String(value).replace(/"/g, '""')}"`
+      `"${String(value || "").replace(/"/g, '""')}"`
     ).join(","))
     .join("\r\n");
 
-  const blob = new Blob(["\ufeff" + csv], {
+  const blob = new Blob(["\uFEFF" + csv], {
     type: "text/csv;charset=utf-8;"
   });
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-
   link.href = url;
-  link.download = "philippine-public-library-email-directory.csv";
-
-  document.body.appendChild(link);
+  link.download = "Philippine_Public_Libraries_Directory.csv";
   link.click();
-  link.remove();
-
   URL.revokeObjectURL(url);
 }
 
-/* =====================================================
-   EVENT LISTENERS
-===================================================== */
+async function loadDirectory() {
+  const container = document.getElementById("library-results");
 
-createWebsite();
+  try {
+    const response = await fetch(DATA_URL);
 
-document
-  .getElementById("searchInput")
-  .addEventListener("input", renderDirectory);
-
-document
-  .getElementById("downloadBtn")
-  .addEventListener("click", downloadCSV);
-
-document
-  .getElementById("emailList")
-  .addEventListener("click", async event => {
-    const button = event.target.closest(".copy-btn");
-
-    if (!button) return;
-
-    const email = button.dataset.email;
-
-    try {
-      await navigator.clipboard.writeText(email);
-      button.textContent = "Copied!";
-      setTimeout(() => {
-        button.textContent = "Copy";
-      }, 1500);
-    } catch (error) {
-      alert("Unable to copy. Please select the email address manually.");
+    if (!response.ok) {
+      throw new Error("Unable to retrieve the published Google Sheets data.");
     }
-  });
+
+    const csvText = await response.text();
+    const rows = parseCSV(csvText);
+
+    if (rows.length < 2) {
+      throw new Error("No library records were found in the published sheet.");
+    }
+
+    libraries = loadLibraries(rows);
+    createWebsite();
+
+  } catch (error) {
+    console.error("Directory loading error:", error);
+
+    container.innerHTML = `
+      <div class="empty-state">
+        <strong>Unable to load the public library directory.</strong><br>
+        Please check the published Google Sheets CSV link and try again.
+      </div>
+    `;
+  }
+}
 
 loadDirectory();
