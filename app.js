@@ -35,7 +35,9 @@ function parseCSV(text) {
     } else if ((char === "\n" || char === "\r") && !quoted) {
       if (char === "\r" && next === "\n") i++;
       row.push(cell.trim());
+
       if (row.some(value => value !== "")) rows.push(row);
+
       row = [];
       cell = "";
     } else {
@@ -44,6 +46,7 @@ function parseCSV(text) {
   }
 
   row.push(cell.trim());
+
   if (row.some(value => value !== "")) rows.push(row);
 
   return rows;
@@ -101,6 +104,16 @@ function uniqueCount(field) {
   return new Set(
     libraries.map(item => item[field].trim()).filter(Boolean)
   ).size;
+}
+
+function getStatusClass(status) {
+  const value = String(status || "").trim().toUpperCase();
+
+  if (value === "ACTIVE") return "status-active";
+  if (value === "INACTIVE") return "status-inactive";
+  if (value === "CLOSED") return "status-closed";
+
+  return "status-default";
 }
 
 function createWebsite() {
@@ -296,7 +309,15 @@ function createWebsite() {
       font-size: 18px;
       line-height: 1.4;
       color: #153b60;
-      margin: 0 0 12px;
+      margin: 0 0 9px;
+    }
+
+    .library-id {
+      display: block;
+      color: #7a8797;
+      font-size: 12px;
+      margin-bottom: 13px;
+      letter-spacing: .3px;
     }
 
     .location-tag {
@@ -345,12 +366,31 @@ function createWebsite() {
 
     .status-tag {
       display: inline-block;
-      background: #f3f0e6;
-      color: #765c24;
-      padding: 5px 9px;
-      border-radius: 3px;
+      padding: 6px 12px;
+      border-radius: 50px;
       font-size: 11px;
       font-weight: bold;
+      letter-spacing: .5px;
+    }
+
+    .status-active {
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .status-inactive {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .status-closed {
+      background: #fee2e2;
+      color: #b91c1c;
+    }
+
+    .status-default {
+      background: #edf0f3;
+      color: #475569;
     }
 
     .empty-state {
@@ -415,10 +455,12 @@ function createWebsite() {
           <div class="stat-number" id="library-total">—</div>
           <div class="stat-label">Libraries Listed</div>
         </div>
+
         <div class="stat-card">
           <div class="stat-number" id="region-total">—</div>
           <div class="stat-label">Regions Represented</div>
         </div>
+
         <div class="stat-card">
           <div class="stat-number" id="province-total">—</div>
           <div class="stat-label">Provinces Represented</div>
@@ -439,7 +481,7 @@ function createWebsite() {
             class="search-input"
             id="search-input"
             type="search"
-            placeholder="Search library name, city, municipality, address, or library ID..."
+            placeholder="Search library name, city, municipality, address, or PPLID..."
             aria-label="Search public libraries"
           />
 
@@ -447,6 +489,7 @@ function createWebsite() {
             <select class="filter" id="region-filter">
               <option value="">All Regions</option>
             </select>
+
             <select class="filter" id="province-filter">
               <option value="">All Provinces</option>
             </select>
@@ -454,14 +497,19 @@ function createWebsite() {
         </div>
 
         <div class="results-toolbar">
-          <div class="result-count" id="result-count">Loading directory...</div>
+          <div class="result-count" id="result-count">
+            Loading directory...
+          </div>
+
           <button class="download-btn" id="download-btn">
             Download Directory (CSV)
           </button>
         </div>
 
         <div class="library-grid" id="library-results">
-          <div class="empty-state">Loading public library information...</div>
+          <div class="empty-state">
+            Loading public library information...
+          </div>
         </div>
       </section>
     </main>
@@ -575,14 +623,13 @@ function renderResults() {
 
       <h3>${escapeHTML(item.name)}</h3>
 
+      <div class="library-id">
+        PPLID: ${escapeHTML(item.id || "Not available")}
+      </div>
+
       <div>
         ${item.region ? `<span class="location-tag">${escapeHTML(item.region)}</span>` : ""}
         ${item.province ? `<span class="location-tag">${escapeHTML(item.province)}</span>` : ""}
-      </div>
-
-      <div class="info-row">
-        <span class="info-label">Philippine Public Library ID</span>
-        <span class="info-value">${escapeHTML(item.id || "Not available")}</span>
       </div>
 
       <div class="info-row">
@@ -627,7 +674,7 @@ function renderResults() {
         <span class="info-label">Status (Based on 2024 Directory)</span>
         ${
           item.status
-            ? `<span class="status-tag">${escapeHTML(item.status)}</span>`
+            ? `<span class="status-tag ${getStatusClass(item.status)}">${escapeHTML(item.status)}</span>`
             : `<span class="info-value">Not available</span>`
         }
       </div>
