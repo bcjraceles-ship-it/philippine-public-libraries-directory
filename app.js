@@ -1,5 +1,5 @@
 
-const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ5wpHtZ5CKMIzshvM2GdygD5mGP0q41dfzwBWGFN1cjIosxqVbGPHgWkdZMSwep8YND_rMba2WH2-j/pub?gid=1374016226&single=true&output=csv";
+const DATA_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQ5wpHtZ5CKMIzshvM2GdygD5mGP0q41dfzwBWGFN1cjIosxqVbGPHgWkdZMSwep8YND_rMba2WH2-j/pub?gid=1764217211&single=true&output=csv";
 
 let libraries = [];
 let filteredLibraries = [];
@@ -61,28 +61,38 @@ function loadLibraries(rows) {
   const index = name => headers.indexOf(name);
 
   const fields = {
+    id: index("PHILIPPINE PUBLIC LIBRARY ID"),
     region: index("REGION"),
-    name: index("NAME OF LIBRARY"),
-    address: index("COMPLETE OFFICIAL ADDRESS"),
     province: index("PROVINCE"),
-    email: index("EMAIL ADDRESS"),
-    contact: index("CONTACT PERSON"),
-    position: index("POSITION")
+    municipality: index("MUNICIPALITY/CITY"),
+    name: index("NAME OF LIBRARY"),
+    type: index("TYPE OF PUBLIC LIBRARY"),
+    address: index("COMPLETE OFFICIAL ADDRESS"),
+    email: index("OFFICIAL EMAIL ADDRESS OF THE LIBRARY"),
+    hours: index("OPERATING HOURS"),
+    website: index("OFFICIAL WEBSITE"),
+    status: index("STATUS (BASED ON 2024 DIRECTORY)")
   };
 
   if (fields.name === -1 || fields.region === -1) {
-    throw new Error("Required columns were not found. Please check the PUBLIC_DIRECTORY headers.");
+    throw new Error(
+      "Required columns were not found. Please check the PUBLIC_DIRECTORY_UPDATED headers."
+    );
   }
 
   return rows.slice(1)
     .map(row => ({
+      id: fields.id === -1 ? "" : row[fields.id] || "",
       region: row[fields.region] || "",
+      province: fields.province === -1 ? "" : row[fields.province] || "",
+      municipality: fields.municipality === -1 ? "" : row[fields.municipality] || "",
       name: row[fields.name] || "",
-      address: row[fields.address] || "",
-      province: row[fields.province] || "",
-      email: row[fields.email] || "",
-      contact: row[fields.contact] || "",
-      position: row[fields.position] || ""
+      type: fields.type === -1 ? "" : row[fields.type] || "",
+      address: fields.address === -1 ? "" : row[fields.address] || "",
+      email: fields.email === -1 ? "" : row[fields.email] || "",
+      hours: fields.hours === -1 ? "" : row[fields.hours] || "",
+      website: fields.website === -1 ? "" : row[fields.website] || "",
+      status: fields.status === -1 ? "" : row[fields.status] || ""
     }))
     .filter(library => library.name.trim() !== "");
 }
@@ -322,14 +332,25 @@ function createWebsite() {
       color: #34465a;
     }
 
-    .email-link {
+    .email-link, .website-link {
       color: #145c91;
       text-decoration: none;
       font-weight: bold;
+      overflow-wrap: anywhere;
     }
 
-    .email-link:hover {
+    .email-link:hover, .website-link:hover {
       text-decoration: underline;
+    }
+
+    .status-tag {
+      display: inline-block;
+      background: #f3f0e6;
+      color: #765c24;
+      padding: 5px 9px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: bold;
     }
 
     .empty-state {
@@ -365,6 +386,7 @@ function createWebsite() {
   `;
 
   document.getElementById("directory-styles")?.remove();
+
   const styleElement = document.createElement("style");
   styleElement.id = "directory-styles";
   styleElement.textContent = styles;
@@ -417,7 +439,7 @@ function createWebsite() {
             class="search-input"
             id="search-input"
             type="search"
-            placeholder="Search library name, city, municipality, address, or contact person..."
+            placeholder="Search library name, city, municipality, address, or library ID..."
             aria-label="Search public libraries"
           />
 
@@ -485,6 +507,7 @@ function updateStatistics() {
 
 function populateRegionOptions() {
   const select = document.getElementById("region-filter");
+
   const regions = [...new Set(
     libraries.map(item => item.region.trim()).filter(Boolean)
   )].sort((a, b) => a.localeCompare(b));
@@ -549,6 +572,7 @@ function renderResults() {
 
   container.innerHTML = filteredLibraries.map(item => `
     <article class="library-card">
+
       <h3>${escapeHTML(item.name)}</h3>
 
       <div>
@@ -557,18 +581,23 @@ function renderResults() {
       </div>
 
       <div class="info-row">
+        <span class="info-label">Philippine Public Library ID</span>
+        <span class="info-value">${escapeHTML(item.id || "Not available")}</span>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Type of Public Library</span>
+        <span class="info-value">${escapeHTML(item.type || "Not available")}</span>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Municipality/City</span>
+        <span class="info-value">${escapeHTML(item.municipality || "Not available")}</span>
+      </div>
+
+      <div class="info-row">
         <span class="info-label">Complete Official Address</span>
         <span class="info-value">${escapeHTML(item.address || "Not available")}</span>
-      </div>
-
-      <div class="info-row">
-        <span class="info-label">Contact Person</span>
-        <span class="info-value">${escapeHTML(item.contact || "Not available")}</span>
-      </div>
-
-      <div class="info-row">
-        <span class="info-label">Position</span>
-        <span class="info-value">${escapeHTML(item.position || "Not available")}</span>
       </div>
 
       <div class="info-row">
@@ -579,29 +608,61 @@ function renderResults() {
             : `<span class="info-value">${escapeHTML(item.email || "Not available")}</span>`
         }
       </div>
+
+      <div class="info-row">
+        <span class="info-label">Operating Hours</span>
+        <span class="info-value">${escapeHTML(item.hours || "Not available")}</span>
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Official Website</span>
+        ${
+          item.website
+            ? `<a class="website-link" href="${escapeHTML(/^https?:\/\//i.test(item.website) ? item.website : "https://" + item.website)}" target="_blank" rel="noopener noreferrer">${escapeHTML(item.website)}</a>`
+            : `<span class="info-value">Not available</span>`
+        }
+      </div>
+
+      <div class="info-row">
+        <span class="info-label">Status (Based on 2024 Directory)</span>
+        ${
+          item.status
+            ? `<span class="status-tag">${escapeHTML(item.status)}</span>`
+            : `<span class="info-value">Not available</span>`
+        }
+      </div>
+
     </article>
   `).join("");
 }
 
 function downloadDirectory() {
   const headers = [
+    "PHILIPPINE PUBLIC LIBRARY ID",
     "REGION",
-    "NAME OF LIBRARY",
-    "COMPLETE OFFICIAL ADDRESS",
     "PROVINCE",
-    "EMAIL ADDRESS",
-    "CONTACT PERSON",
-    "POSITION"
+    "MUNICIPALITY/CITY",
+    "NAME OF LIBRARY",
+    "TYPE OF PUBLIC LIBRARY",
+    "COMPLETE OFFICIAL ADDRESS",
+    "OFFICIAL EMAIL ADDRESS OF THE LIBRARY",
+    "OPERATING HOURS",
+    "OFFICIAL WEBSITE",
+    "STATUS (BASED ON 2024 DIRECTORY)"
   ];
 
   const rows = filteredLibraries.map(item => [
+    item.id,
     item.region,
-    item.name,
-    item.address,
     item.province,
+    item.municipality,
+    item.name,
+    item.type,
+    item.address,
     item.email,
-    item.contact,
-    item.position
+    item.hours,
+    item.website,
+    item.status
   ]);
 
   const csv = [headers, ...rows]
@@ -616,15 +677,15 @@ function downloadDirectory() {
 
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
+
   link.href = url;
   link.download = "Philippine_Public_Libraries_Directory.csv";
   link.click();
+
   URL.revokeObjectURL(url);
 }
 
 async function loadDirectory() {
-  const container = document.getElementById("library-results");
-
   try {
     const response = await fetch(DATA_URL);
 
@@ -645,12 +706,16 @@ async function loadDirectory() {
   } catch (error) {
     console.error("Directory loading error:", error);
 
-    container.innerHTML = `
-      <div class="empty-state">
-        <strong>Unable to load the public library directory.</strong><br>
-        Please check the published Google Sheets CSV link and try again.
-      </div>
-    `;
+    const container = document.getElementById("library-results");
+
+    if (container) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <strong>Unable to load the public library directory.</strong><br>
+          Please check the published Google Sheets CSV link and try again.
+        </div>
+      `;
+    }
   }
 }
 
